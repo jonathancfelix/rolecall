@@ -649,6 +649,10 @@ rolecall/
 │  ├─ page.tsx                        # landing page
 │  ├─ globals.css                     # Tailwind v4 theme + animations
 │  ├─ icon.svg
+│  ├─ opengraph-image.tsx             # generated social preview (1200×630)
+│  ├─ twitter-image.tsx               # reuses the Open Graph artwork
+│  ├─ robots.ts                       # allows public pages, hides /r/ and /api/
+│  ├─ sitemap.ts                      # public pages
 │  ├─ error.tsx                       # global error boundary
 │  ├─ how-it-works/page.tsx           # plain-language algorithm explainer
 │  ├─ new/
@@ -679,6 +683,7 @@ rolecall/
 │  ├─ validation.ts                   # Zod schemas + error mapping
 │  ├─ errors.ts                       # error codes + JSON helpers
 │  ├─ room-code.ts                    # Crockford base32 generator
+│  ├─ site.ts                         # canonical site URL from env
 │  ├─ rooms.ts                        # create/join/submit/finalize/reveal/cleanup
 │  ├─ types.ts                        # shared API/UI types
 │  ├─ utils.ts                        # classnames, initials, rank labels
