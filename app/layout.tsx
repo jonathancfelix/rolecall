@@ -17,6 +17,14 @@ export const metadata: Metadata = {
     description:
       "No accounts, no spin wheel. Everyone ranks three roles, and the app reveals a fair assignment when the last person picks.",
     type: "website",
+    siteName: "RoleCall",
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "RoleCall — fair group-project roles",
+    description:
+      "Everyone ranks three roles. RoleCall assigns them fairly as soon as the last person picks.",
   },
 };
 
