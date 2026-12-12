@@ -914,7 +914,7 @@ The app is a standard Next.js project; Vercel needs no special server. Supabase 
 1. Create a project; choose the region closest to most users (e.g. Frankfurt for Europe).
 2. Run [`docs/schema.sql`](docs/schema.sql) in the SQL editor.
 3. Confirm RLS is enabled on all five tables and there are **no policies**.
-4. Copy the **transaction pooler** connection string (port `6543`) for the app and the direct connection (port `5432`) for migrations.
+4. Copy the **transaction pooler** connection string (port `6543`) via the **Connect** button at the top of the project, and the direct connection (port `5432`) for migrations. If the database password is lost, reset it in the Connect dialog.
 5. Keep the database password in a password manager; never commit it.
 
 ### 15.2 Vercel

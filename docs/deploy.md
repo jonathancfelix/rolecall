@@ -55,12 +55,19 @@ the Next.js server, which uses the privileged Postgres role.
 
 ### 1.3 Copy the connection string
 
-1. **Project Settings → Database → Connection string → URI**.
-2. Select the **Transaction pooler** (port `6543`), not the direct connection.
-3. Replace `[YOUR-PASSWORD]` with the database password. URL-encode special
-   characters (`@`, `#`, `/`, `:` …), or reset the password to an alphanumeric
-   one if that is easier.
-4. The result looks like:
+1. Open the project dashboard and click **Connect** at the top of the page
+   (next to the project name). It is not under Project Settings anymore.
+   - Direct link: `https://supabase.com/dashboard/project/<project-ref>?showConnect=true&method=transaction`
+     — the project ref is the last path segment of the project URL.
+2. In the dialog, choose **Transaction pooler** (port `6543`), not the direct
+   connection.
+3. Copy the **URI**. Replace `[YOUR-PASSWORD]` with the database password.
+   URL-encode special characters (`@`, `#`, `/`, `:`, `?` …), or reset the
+   password to an alphanumeric one if that is easier.
+4. If you no longer have the password, use **Reset database password** in the
+   Connect dialog (or **Database settings → Password access**). Resetting
+   breaks existing connections that use the old password.
+5. The result looks like:
 
    ```text
    postgresql://postgres.abcdefghijklm:[password]@aws-0-eu-central-1.pooler.supabase.com:6543/postgres
