@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, Home, SearchX } from "lucide-react";
 import { Logo } from "@/components/shared/logo";
-import { Button } from "@/components/ui/button";
+import { buttonClasses } from "@/components/ui/button";
 
 export default function RoomNotFound() {
   return (
@@ -18,13 +18,13 @@ export default function RoomNotFound() {
         Double-check the link with whoever invited you.
       </p>
       <div className="mt-7 flex flex-wrap justify-center gap-2">
-        <Link href="/">
-          <Button icon={<Home className="h-4 w-4" aria-hidden />}>Go home</Button>
+        <Link href="/" className={buttonClasses()}>
+          <Home className="h-4 w-4" aria-hidden />
+          Go home
         </Link>
-        <Link href="/new">
-          <Button variant="secondary" icon={<ArrowLeft className="h-4 w-4" aria-hidden />}>
-            Create a new room
-          </Button>
+        <Link href="/new" className={buttonClasses({ variant: "secondary" })}>
+          <ArrowLeft className="h-4 w-4" aria-hidden />
+          Create a new room
         </Link>
       </div>
     </div>

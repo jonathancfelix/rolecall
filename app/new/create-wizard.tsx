@@ -15,7 +15,7 @@ import {
   Users,
   Wand2,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
 import {
   FieldError,
   FieldLabel,
@@ -761,19 +761,22 @@ function CreatedView({ result }: { result: CreateRoomResponse }) {
         </div>
 
         <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-          <Link href={roomPath} className="flex-1">
-            <Button
-              size="lg"
-              className="w-full"
-              icon={<ArrowRight className="h-4 w-4" aria-hidden />}
-            >
-              Open the room
-            </Button>
+          <Link
+            href={roomPath}
+            className={buttonClasses({ size: "lg", className: "flex-1" })}
+          >
+            <ArrowRight className="h-4 w-4" aria-hidden />
+            Open the room
           </Link>
-          <Link href="/new" className="flex-1">
-            <Button size="lg" variant="secondary" className="w-full">
-              Create another
-            </Button>
+          <Link
+            href="/new"
+            className={buttonClasses({
+              size: "lg",
+              variant: "secondary",
+              className: "flex-1",
+            })}
+          >
+            Create another
           </Link>
         </div>
       </div>

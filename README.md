@@ -2,6 +2,8 @@
 
 **Fair group-project roles, without the spin wheel.**
 
+[![CI](https://github.com/jonathancfelix/rolecall/actions/workflows/ci.yml/badge.svg)](https://github.com/jonathancfelix/rolecall/actions/workflows/ci.yml)
+
 RoleCall is a no-login web app for assigning roles in a group project. One person creates a room, defines the roles and group size, and shares a link. Everyone joins, ranks their top three roles, and the app assigns roles automatically — with random tie-breaks and ranked fallbacks — as soon as the last person submits.
 
 > **Status:** The MVP is implemented and running locally. This repo contains the Next.js UI, API routes, allocation engine, Postgres/PGlite data layer, unit and integration tests, and a live smoke script. See [Roadmap](#14-roadmap) for what shipped and what remains (deployment).
@@ -877,6 +879,7 @@ The MVP is built. What shipped, and what is left before it is publicly live:
 - [x] Copy results summary, restore-by-key, inline errors, dialogs, skeletons, error boundary.
 - [x] Parameterized SQL on PGlite (local) and postgres.js (production); RLS-enabled schema.
 - [x] Unit, property, and integration tests; live HTTP smoke script.
+- [x] GitHub Actions CI: typecheck, tests, and production build on every push.
 - [x] Manual browser verification at desktop and 390 px widths.
 
 ### Next — deployment

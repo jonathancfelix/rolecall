@@ -26,7 +26,7 @@ import {
   X,
 } from "lucide-react";
 import { Logo } from "@/components/shared/logo";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { CopyButton } from "@/components/ui/copy-button";
 import { FieldLabel, Input } from "@/components/ui/input";
@@ -1497,15 +1497,13 @@ function RoomNotFound() {
         link with whoever invited you.
       </p>
       <div className="mt-6 flex gap-2">
-        <Link href="/">
-          <Button variant="secondary" icon={<ArrowLeft className="h-4 w-4" aria-hidden />}>
-            Home
-          </Button>
+        <Link href="/" className={buttonClasses({ variant: "secondary" })}>
+          <ArrowLeft className="h-4 w-4" aria-hidden />
+          Home
         </Link>
-        <Link href="/new">
-          <Button icon={<Plus className="h-4 w-4" aria-hidden />}>
-            New room
-          </Button>
+        <Link href="/new" className={buttonClasses()}>
+          <Plus className="h-4 w-4" aria-hidden />
+          New room
         </Link>
       </div>
     </div>

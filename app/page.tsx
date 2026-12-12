@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { SiteFooter, SiteHeader } from "@/components/shared/site-header";
 import { JoinCodeForm } from "@/components/shared/join-code-form";
-import { Button } from "@/components/ui/button";
+import { buttonClasses } from "@/components/ui/button";
 
 const steps = [
   {
@@ -107,15 +107,15 @@ export default function LandingPage() {
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
-                <Link href="/new">
-                  <Button size="lg" icon={<ArrowRight className="h-4 w-4" aria-hidden />}>
-                    Start a project
-                  </Button>
+                <Link href="/new" className={buttonClasses({ size: "lg" })}>
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                  Start a project
                 </Link>
-                <Link href="/how-it-works">
-                  <Button size="lg" variant="secondary">
-                    See how it works
-                  </Button>
+                <Link
+                  href="/how-it-works"
+                  className={buttonClasses({ size: "lg", variant: "secondary" })}
+                >
+                  See how it works
                 </Link>
               </div>
 
@@ -425,23 +425,23 @@ export default function LandingPage() {
                 group chat and let everyone rank.
               </p>
               <div className="mt-7 flex flex-wrap justify-center gap-3">
-                <Link href="/new">
-                  <Button
-                    size="lg"
-                    variant="inverse"
-                    icon={<ArrowRight className="h-4 w-4" aria-hidden />}
-                  >
-                    Create a room
-                  </Button>
+                <Link
+                  href="/new"
+                  className={buttonClasses({ size: "lg", variant: "inverse" })}
+                >
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                  Create a room
                 </Link>
-                <Link href="/how-it-works">
-                  <Button
-                    size="lg"
-                    variant="ghost"
-                    className="text-white ring-1 ring-white/30 hover:bg-white/10 hover:text-white"
-                  >
-                    How the algorithm works
-                  </Button>
+                <Link
+                  href="/how-it-works"
+                  className={buttonClasses({
+                    size: "lg",
+                    variant: "ghost",
+                    className:
+                      "text-white ring-1 ring-white/30 hover:bg-white/10 hover:text-white",
+                  })}
+                >
+                  How the algorithm works
                 </Link>
               </div>
             </div>

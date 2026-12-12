@@ -15,7 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import { SiteFooter, SiteHeader } from "@/components/shared/site-header";
-import { Button } from "@/components/ui/button";
+import { buttonClasses } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "How it works",
@@ -285,10 +285,12 @@ export default function HowItWorksPage() {
                   </p>
                 </div>
               </div>
-              <Link href="/new" className="shrink-0">
-                <Button icon={<ArrowRight className="h-4 w-4" aria-hidden />}>
-                  Start a room
-                </Button>
+              <Link
+                href="/new"
+                className={buttonClasses({ className: "shrink-0" })}
+              >
+                <ArrowRight className="h-4 w-4" aria-hidden />
+                Start a room
               </Link>
             </div>
             <div className="mt-5 flex flex-wrap gap-4 border-t border-slate-100 pt-4 text-xs font-semibold text-slate-500">
