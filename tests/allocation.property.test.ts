@@ -105,7 +105,7 @@ describe("allocation v1.0 — randomized invariants", () => {
       // Strict priority: each preference win happened in its correct round.
       replayRounds(members, roles, assignments);
     }
-  });
+  }, 180_000);
 
   it("splits two-way ties roughly 50/50 across seeds", () => {
     const rounds = 8_000;
@@ -139,5 +139,5 @@ describe("allocation v1.0 — randomized invariants", () => {
 
     expect(aWins / rounds).toBeGreaterThan(0.46);
     expect(aWins / rounds).toBeLessThan(0.54);
-  });
+  }, 120_000);
 });

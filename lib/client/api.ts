@@ -31,12 +31,30 @@ export async function apiFetch<T>(
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers["x-rolecall-token"] = token;
 
-  const response = await fetch(path, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-    cache: "no-store",
-  });
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: "no-store",
+      // Never leave a button spinning forever if the server restarts or the
+      // connection drops mid-request.
+      signal: AbortSignal.timeout(30_000),
+    });
+  } catch (error) {
+    if (
+      error instanceof DOMException &&
+      (error.name === "TimeoutError" || error.name === "AbortError")
+    ) {
+      throw new ClientApiError(
+        "TIMEOUT",
+        "The server took too long to respond. Check your connection and try again.",
+        0,
+      );
+    }
+    throw error;
+  }
 
   if (response.status === 204) return undefined as T;
 
