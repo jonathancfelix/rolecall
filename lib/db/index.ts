@@ -133,6 +133,12 @@ async function initDb(): Promise<Db> {
     // usable without a certificate.
     ssl: isLocal ? false : "require",
     prepare: false,
+    // Supabase's transaction pooler does not support query pipelining.
+    // postgres.js pipelines by default, which can leave requests hanging.
+    max_pipeline: 1,
+    // Fail fast instead of letting requests queue forever behind one
+    // connection on a warm serverless instance.
+    queue_timeout: 20,
     max: 1,
     idle_timeout: 20,
     connect_timeout: 15,
