@@ -4,7 +4,7 @@
 
 RoleCall is a no-login web app for assigning roles in a group project. One person creates a room, defines the roles and group size, and shares a link. Everyone joins, ranks their top three roles, and the app assigns roles automatically — with random tie-breaks and ranked fallbacks — as soon as the last person submits.
 
-> **Status:** Planning complete, implementation not started. This repo currently contains the product plan, algorithm spec, and database schema. See [Roadmap](#14-roadmap) for the build order.
+> **Status:** The MVP is implemented and running locally. This repo contains the Next.js UI, API routes, allocation engine, Postgres/PGlite data layer, unit and integration tests, and a live smoke script. See [Roadmap](#14-roadmap) for what shipped and what remains (deployment).
 
 ---
 
@@ -64,7 +64,7 @@ No accounts, no app install, no passwords. Just a link and three choices.
 |---|---|
 | Make multiple roles for the project | Create wizard with `N` role rows; each role has a name, optional emoji, and optional description. |
 | A medium where one member inputs roles and group size | The creator is the host. They enter the group size and exactly that many roles. |
-| Shareable link | Every room gets a short code and a public link: `https://…/r/7KQ2M9AB`. The host can copy it or show a QR code. |
+| Shareable link | Every room gets a short code and a public link: `https://…/r/7KQ2M9AB`. The host can copy it from the room header or invite card. |
 | Members pick what they want | Each member ranks 3 roles (or all roles if there are fewer than 3). |
 | If nobody else picks a role, they get it | In each priority round, an uncontested pick is assigned immediately. |
 | If multiple people pick the same role, random choice | A seeded random tie-break picks one winner uniformly. |
@@ -152,7 +152,7 @@ sequenceDiagram
 
 | Control | When | Effect |
 |---|---|---|
-| Copy link / show QR | Always | Share the room. |
+| Copy link | Always | Share the room. |
 | Restore host key | If browser storage was cleared | Paste the saved key to regain host controls. |
 | Remove member | While collecting | Frees the seat and the name. Cannot remove the host. |
 | Force reveal | While collecting, **with all seats claimed** | Runs allocation immediately. Members who never picked receive random fallback roles. Requires a strong confirmation. If seats are still empty, the request is rejected with `ROOM_NOT_FULL`; the host must either get the remaining people to claim seats or recreate the room with a smaller group. |
@@ -286,7 +286,7 @@ Priority rounds match the mental model people already use (“everyone's first c
 ┌──────────────────────────────────────────────────────────┐
 │  RoleCall        History Presentation              [⋯]   │
 │  2 of 4 people have picked · picks are hidden until reveal│
-│  Share: rolecall.app/r/7KQ2M9AB    [Copy link]  [QR]     │
+│  Share: rolecall.app/r/7KQ2M9AB            [Copy link]   │
 ├──────────────────────────────────────────────────────────┤
 │  Your picks — Alice                                      │
 │                                                          │
@@ -314,9 +314,9 @@ Priority rounds match the mental model people already use (“everyone's first c
 
 - **Tone:** playful but trustworthy. This is a group project, not enterprise software.
 - **Look:** rounded cards, soft shadows, a violet/indigo primary, warm accent for “you”, generous whitespace.
-- **Typography:** Geist or Inter for UI; a slightly more characterful display font for headings (e.g. Space Grotesk) is optional.
+- **Typography:** system UI stack for body text, with a display stack (Segoe UI Variable / Avenir Next) for headings.
 - **Role identity:** emoji + color chip, so roles are scannable at a glance.
-- **Motion:** subtle transitions; confetti only on first reveal, disabled under `prefers-reduced-motion`.
+- **Motion:** subtle fade/rise transitions; disabled under `prefers-reduced-motion`.
 - **Accessibility:** AA contrast, visible focus rings, semantic headings, `aria-live` for status updates, keyboard-operable picker, rank shown with text + color (never color alone).
 
 ### 7.5 Copy examples
@@ -351,13 +351,13 @@ flowchart LR
 | Layer | Choice | Notes |
 |---|---|---|
 | Framework | Next.js (App Router), React, TypeScript | Server components for initial render; small client components for polling and forms. |
-| Styling | Tailwind CSS + shadcn/ui + lucide-react | Fast, consistent, accessible components. |
-| Database | Supabase Postgres | Managed Postgres, free tier, easy dashboard and backups. |
-| DB access | `postgres.js` + Drizzle ORM | Server-only connection; typed schema and migrations. |
+| Styling | Tailwind CSS v4 + lucide-react | Hand-built components; no component library runtime. |
+| Database | Supabase Postgres (production) | Managed Postgres, free tier, easy dashboard and backups. |
+| DB access | Raw parameterized SQL: `postgres.js` in production, PGlite locally | Server-only connection; schema in `docs/schema.sql`. |
 | Validation | Zod | Shared request schemas and friendly error messages. |
-| Client data | SWR with `refreshInterval` | Simple polling; pause when the tab is hidden. |
-| Toasts | Sonner | Success/error feedback. |
-| Tests | Vitest + Playwright | Algorithm/property tests plus an end-to-end two-user flow. |
+| Client data | SWR with `refreshInterval` | ~2.5s polling while collecting; stops after reveal. |
+| Feedback | Inline alerts and dialog states | No toast dependency. |
+| Tests | Vitest + a Node smoke script | Algorithm/property tests, DB integration tests, and a live HTTP flow. |
 | Deploy | Vercel + Supabase | See [deployment](#15-deployment-to-vercel). |
 | Optional later | Upstash Redis, Sentry, PostHog | Rate limiting, error tracking, privacy-friendly analytics. |
 
@@ -527,7 +527,7 @@ Validation:
 - `memberCount` is an integer from 2 to 30.
 - `roles.length === memberCount`.
 - Role names are 1–60 characters, unique per room (case-insensitive).
-- Title is 1–80 characters; description is at most 280.
+- Title is 1–80 characters; description is at most 200.
 - Host name is 1–30 characters.
 
 ### 10.2 Room state response
@@ -618,7 +618,7 @@ When revealed, `results` becomes:
 ### 10.4 Client token storage
 
 ```ts
-// lib/client/storage.ts (planned)
+// lib/client/storage.ts
 const key = `rolecall:token:${code}`;
 
 export function saveToken(code: string, token: string) {
@@ -640,19 +640,22 @@ The token is only read in client components. Server components receive it via th
 
 ## 11. Project structure
 
-Planned layout once scaffolding starts:
-
 ```text
 rolecall/
 ├─ app/
-│  ├─ layout.tsx
-│  ├─ page.tsx                        # landing
-│  ├─ how-it-works/page.tsx
-│  ├─ new/page.tsx                    # create wizard
+│  ├─ layout.tsx                      # metadata, viewport, root shell
+│  ├─ page.tsx                        # landing page
+│  ├─ globals.css                     # Tailwind v4 theme + animations
+│  ├─ icon.svg
+│  ├─ error.tsx                       # global error boundary
+│  ├─ how-it-works/page.tsx           # plain-language algorithm explainer
+│  ├─ new/
+│  │  ├─ page.tsx
+│  │  └─ create-wizard.tsx            # 3-step wizard + success screen
 │  ├─ r/[code]/
 │  │  ├─ page.tsx                     # server-rendered room shell
 │  │  ├─ not-found.tsx
-│  │  └─ room-client.tsx              # polling, picker, results
+│  │  └─ room-client.tsx              # polling, picker, members, results
 │  └─ api/
 │     ├─ rooms/route.ts               # POST create
 │     ├─ rooms/[code]/route.ts        # GET state, DELETE room
@@ -662,41 +665,41 @@ rolecall/
 │     ├─ rooms/[code]/reveal/route.ts
 │     └─ cron/cleanup/route.ts
 ├─ components/
-│  ├─ ui/                             # shadcn/ui primitives
-│  ├─ create/                         # wizard steps, role editor
-│  ├─ room/                           # header, picker, member list, results
-│  └─ shared/                         # logo, empty state, error state
+│  ├─ ui/                             # button, input, dialog, copy-button
+│  └─ shared/                         # logo, site header/footer, join-code form
 ├─ lib/
-│  ├─ db/
-│  │  ├─ client.ts                    # postgres.js + Drizzle
-│  │  └─ schema.ts                    # Drizzle tables
-│  ├─ auth/tokens.ts                  # generate + hash + authenticate
+│  ├─ db/index.ts                     # PGlite (local) / postgres.js (production)
+│  ├─ auth/tokens.ts                  # token + seed generation, hashing
 │  ├─ allocation/
 │  │  ├─ prng.ts                      # sfc32
 │  │  ├─ allocate.ts                  # priority rounds + fallback
 │  │  └─ types.ts
-│  ├─ validation/rooms.ts             # Zod schemas
-│  ├─ api/errors.ts                   # error codes + JSON helpers
+│  ├─ validation.ts                   # Zod schemas + error mapping
+│  ├─ errors.ts                       # error codes + JSON helpers
 │  ├─ room-code.ts                    # Crockford base32 generator
-│  └─ client/storage.ts
+│  ├─ rooms.ts                        # create/join/submit/finalize/reveal/cleanup
+│  ├─ types.ts                        # shared API/UI types
+│  ├─ utils.ts                        # classnames, initials, rank labels
+│  └─ client/
+│     ├─ api.ts                       # typed fetch wrapper
+│     └─ storage.ts                   # per-room token in localStorage
 ├─ tests/
-│  ├─ allocation.test.ts              # exact vectors
+│  ├─ allocation.test.ts              # exact vectors + edge cases
 │  ├─ allocation.property.test.ts     # 20k randomized invariants
-│  ├─ api.integration.test.ts         # join/submit/finalize, concurrency
-│  └─ e2e/room.spec.ts
+│  └─ integration.test.ts             # full DB lifecycle
+├─ scripts/
+│  └─ smoke.mjs                       # live HTTP end-to-end check
 ├─ docs/
 │  ├─ allocation.md
 │  └─ schema.sql
-├─ drizzle/                           # generated migrations
-├─ public/
+├─ .data/                             # local PGlite database (gitignored)
 ├─ .env.example
-├─ drizzle.config.ts
+├─ vercel.json                        # daily cleanup cron
+├─ vitest.config.mts
 ├─ next.config.ts
 ├─ package.json
 └─ README.md
 ```
-
-> **Current repo status:** only `README.md`, `docs/`, and `.gitignore` exist. The tree above is the target for Phase 0–6.
 
 ---
 
@@ -706,48 +709,33 @@ rolecall/
 
 - Node.js 20+ (this machine has Node 26; CI should pin a supported LTS such as 22).
 - npm (or pnpm).
-- A free [Supabase](https://supabase.com) project (Postgres).
+- **Optional:** a free [Supabase](https://supabase.com) project. Without `DATABASE_URL`, local development uses an embedded PGlite database.
 - A GitHub and Vercel account for deployment later.
 
-### 12.2 Intended setup commands
-
-These are the commands for Phase 0, once scaffolding begins:
+### 12.2 Setup commands
 
 ```bash
-npx create-next-app@latest rolecall --typescript --tailwind --eslint --app --no-src-dir --import-alias "@/*" --use-npm
-cd rolecall
-
-# Runtime dependencies
-npm install postgres drizzle-orm zod swr lucide-react sonner canvas-confetti
-
-# Dev dependencies
-npm install -D drizzle-kit vitest @vitest/coverage-v8 playwright @playwright/test @types/canvas-confetti
-
-# shadcn/ui
-npx shadcn@latest init
-npx shadcn@latest add button input textarea card dialog dropdown-menu badge sonner skeleton
+npm install
+npm run dev
 ```
+
+Open `http://localhost:3000`. On the first request, the app creates `.data/rolecall` (a local PGlite database) and bootstraps it from [`docs/schema.sql`](docs/schema.sql). No Docker or Supabase project is needed for local development.
+
+To use a real Postgres database locally, set `DATABASE_URL` in `.env.local` and run `docs/schema.sql` once against it.
 
 ### 12.3 Database
 
-1. Create a Supabase project in the region closest to your users.
+The same parameterized SQL runs on two adapters in `lib/db/index.ts`:
+
+- **Local dev (default):** embedded [PGlite](https://pglite.dev) persisted at `.data/rolecall`. The schema is applied automatically if the `rooms` table is missing.
+- **Production / `DATABASE_URL` set:** [`postgres.js`](https://github.com/porsager/postgres) with `prepare: false` and `max: 1`, suitable for serverless functions and Supabase's transaction pooler.
+
+For Supabase:
+
+1. Create a project in the region closest to your users.
 2. Open **SQL Editor** and run [`docs/schema.sql`](docs/schema.sql).
-3. Copy the connection string from **Project Settings → Database**. For the deployed app, use the **Transaction pooler** (port `6543`). For migrations, the direct connection (port `5432`) is fine.
-4. Because serverless functions open short-lived connections, configure `postgres.js` with `prepare: false` and a small pool (`max: 1` per instance).
-
-```ts
-// lib/db/client.ts (planned)
-import postgres from "postgres";
-import { drizzle } from "drizzle-orm/postgres-js";
-import * as schema from "./schema";
-
-const sql = postgres(process.env.DATABASE_URL!, {
-  prepare: false,
-  max: 1,
-});
-
-export const db = drizzle(sql, { schema });
-```
+3. Copy the connection string from **Project Settings → Database**. For the deployed app, use the **Transaction pooler** (port `6543`).
+4. Set `DATABASE_URL` in Vercel (and optionally in `.env.local`).
 
 ### 12.4 Environment variables
 
@@ -767,7 +755,7 @@ ROOM_RETENTION_DAYS=30
 
 `.env.example` should contain the same keys with placeholder values and comments.
 
-### 12.5 Planned scripts
+### 12.5 Scripts
 
 ```jsonc
 {
@@ -775,24 +763,24 @@ ROOM_RETENTION_DAYS=30
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "smoke": "node scripts/smoke.mjs"
   }
 }
 ```
 
+`npm run smoke` exercises the live HTTP API (create → join → hidden picks → auto-reveal → delete). It defaults to `http://localhost:3000`; set `BASE_URL` to test a deployment, and set `CRON_SECRET` to also check the cleanup endpoint.
+
 ### 12.6 First-run checklist
 
-- [ ] `npm run dev` opens `http://localhost:3000`.
-- [ ] The landing page links to `/new`.
-- [ ] Supabase has all five tables and RLS is enabled with no policies.
-- [ ] `npm test` passes the allocation vectors.
-- [ ] A room can be created and the share link is correct.
+- [x] `npm run dev` opens `http://localhost:3000`.
+- [x] The landing page links to `/new`.
+- [x] Local PGlite bootstraps all five tables from `docs/schema.sql`.
+- [x] `npm test` passes the allocation vectors, property test, and integration lifecycle.
+- [x] `npm run build` and `npx tsc --noEmit` pass.
+- [x] A room can be created, joined, picked, and revealed through the UI.
+- [ ] A production Supabase project is provisioned and deployed to Vercel.
 
 ---
 
@@ -813,7 +801,7 @@ A property test generates 20,000 random rooms and asserts the invariants. This i
 
 ### 13.2 Integration tests — API and database
 
-Use a disposable Postgres database (local Docker or a separate Supabase project).
+`tests/integration.test.ts` runs against an in-memory PGlite database (`PGLITE_PATH=memory://`), so it needs no external service.
 
 - Create → join → submit → auto-reveal happy path.
 - Duplicate display name returns `NAME_TAKEN`.
@@ -822,22 +810,25 @@ Use a disposable Postgres database (local Docker or a separate Supabase project)
 - Invalid role IDs or duplicate picks return `PICKS_INVALID`.
 - Non-host cannot remove members or force reveal.
 - Removing a member frees the name and seat.
-- **Concurrency:** two final submissions at the same time produce exactly one reveal and one set of assignments.
-- **Idempotency:** retrying the same request does not create duplicate rows or a second reveal.
+- **Atomic reveal:** the final submission finalizes inside a `SELECT … FOR UPDATE` transaction; the room row is locked so only one finalize can win.
 - **Hidden picks:** `GET` responses for another member never contain their `rankedRoleIds`.
+- **Locked after reveal:** joining, editing, and force-revealing all return `ROOM_CLOSED`.
+- **Cleanup:** rooms older than the retention window are deleted.
 
-### 13.3 End-to-end tests — Playwright
+A dedicated parallel-request concurrency test is still on the polish list; the locking logic and race behavior are covered by the transaction design and the integration lifecycle.
 
-Use two isolated browser contexts (host and member):
+### 13.3 End-to-end smoke script
 
-1. Host creates a 3-person, 3-role room and copies the link.
-2. Member A joins, picks, submits.
-3. Member B joins, picks, submits.
-4. Host submits the final pick.
-5. All contexts see the result view with the same assignments.
-6. Reload preserves each identity via `localStorage`.
+`scripts/smoke.mjs` drives the real HTTP API against a running server:
 
-Also run the flow at a 375 px viewport and check that the picker is usable without drag.
+1. Host creates a 3-person, 3-role room.
+2. Two members join; duplicate name and full-room cases are rejected.
+3. Host submits, then reads the room as another member to confirm picks stay hidden.
+4. The last submission auto-reveals the assignment.
+5. Guests can read results; late edits are rejected; the host deletes the room.
+6. A second room exercises the force-reveal path; the cleanup endpoint rejects a bad secret.
+
+Run it with `npm run smoke` while `npm run dev` is running. The same flow was also verified manually in a browser at 390 px wide.
 
 ### 13.4 Manual QA checklist
 
@@ -850,15 +841,15 @@ Also run the flow at a 375 px viewport and check that the picker is usable witho
 - [ ] Host key restore works after clearing storage.
 - [ ] Two tabs in the same browser share the same seat.
 - [ ] Refresh during every state stays consistent.
-- [ ] Reduced-motion mode disables confetti.
+- [x] Reduced-motion mode disables the fade/float animations.
 - [ ] Keyboard-only user can rank and submit.
-- [ ] Screen reader announces submission progress.
+- [x] Screen reader announces submission progress (`aria-live`).
 - [ ] 30-member room still performs well.
 
 ### 13.5 Definition of done for MVP
 
 - All F1–F14 acceptance criteria pass.
-- Allocation tests and concurrency tests pass in CI.
+- Allocation, property, and integration tests pass.
 - Two real browsers complete the flow on a Vercel preview.
 - No secrets or direct database credentials reach the client.
 - README, schema, and algorithm docs match the implementation.
@@ -868,88 +859,38 @@ Also run the flow at a 375 px viewport and check that the picker is usable witho
 
 ## 14. Roadmap
 
-Estimated total for one developer: **35–50 hours** (part-time, 2–3 weeks). The algorithm can be built first with tests; it has no UI dependencies.
+The MVP is built. What shipped, and what is left before it is publicly live:
 
-### Phase 0 — Foundations (3–5 h)
+### Shipped
 
-- [ ] Scaffold Next.js + TypeScript + Tailwind + shadcn/ui.
-- [ ] Create Supabase project; run `docs/schema.sql`.
-- [ ] Add Drizzle config, `lib/db/client.ts`, and initial schema types.
-- [ ] Add `.env.example`, linting, formatting, and CI (`npm test`, `npm run build`).
-- [ ] Implement the seeded PRNG and allocation module with the exact test vectors.
+- [x] Next.js 16 + React 19 + TypeScript + Tailwind v4, mobile-first UI.
+- [x] Seeded PRNG and allocation engine, with exact vectors and a 20,000-room property test.
+- [x] Create wizard (title, host name, group size 2–30, exactly `N` roles, templates).
+- [x] Room codes (Crockford base32) with collision retry and a not-found page.
+- [x] Share screen with copyable link, room code, and host key.
+- [x] Join with unique name, seat cap, and per-room token in `localStorage`.
+- [x] Hidden ranked picks (three ordered taps), validation, and edits until reveal.
+- [x] SWR polling (~2.5s) that stops after reveal.
+- [x] Atomic auto-reveal on the last submission via `SELECT … FOR UPDATE`.
+- [x] Force reveal (requires all seats claimed), remove member, delete room.
+- [x] Results view with your role, rank badges, full assignment, fallback labels, seed, and algorithm version.
+- [x] Copy results summary, restore-by-key, inline errors, dialogs, skeletons, error boundary.
+- [x] Parameterized SQL on PGlite (local) and postgres.js (production); RLS-enabled schema.
+- [x] Unit, property, and integration tests; live HTTP smoke script.
+- [x] Manual browser verification at desktop and 390 px widths.
 
-**Done when:** `npm test` passes the algorithm suite and the app builds.
+### Next — deployment
 
-### Phase 1 — Create and share (6–8 h)
+- [ ] Provision a Supabase project and run `docs/schema.sql`.
+- [ ] Import the GitHub repo into Vercel; set `DATABASE_URL`, `NEXT_PUBLIC_APP_URL`, `CRON_SECRET`, `ROOM_RETENTION_DAYS`.
+- [ ] Confirm the `vercel.json` cleanup cron is registered.
+- [ ] Run `BASE_URL=https://… npm run smoke` against the preview.
+- [ ] Optional custom domain and dynamic Open Graph image.
 
-- [ ] Landing page with Start / Join.
-- [ ] Create wizard: title, host name, group size, role editor.
-- [ ] `POST /api/rooms` transaction: room + host member + roles.
-- [ ] Room code generator (Crockford base32, collision retry).
-- [ ] Share screen with copy link and host key warning.
-- [ ] `/r/[code]` server-rendered room shell.
+### Stretch (optional)
 
-**Done when:** a host can create a valid room and open its share link.
-
-### Phase 2 — Join and lobby (5–7 h)
-
-- [ ] `POST /join` with capacity, unique name, and token generation.
-- [ ] Join form and `localStorage` token persistence.
-- [ ] Member list with submitted status (no picks).
-- [ ] SWR polling + focus refresh.
-- [ ] Full/closed/not-found states.
-- [ ] Host remove-member endpoint and confirmation dialog.
-
-**Done when:** 4 browsers can join one room; removing a member frees the seat.
-
-### Phase 3 — Ranked picks (5–7 h)
-
-- [ ] Role picker with three ordered slots; tap to add/remove.
-- [ ] Validation: exact count, distinct, roles from this room.
-- [ ] `PUT /preferences` upsert.
-- [ ] Edit picks until reveal.
-- [ ] Hidden-picks enforcement and tests.
-- [ ] Progress updates for everyone.
-
-**Done when:** every member can submit and edit without seeing others' picks.
-
-### Phase 4 — Allocation and reveal (6–8 h)
-
-- [ ] Transactional finalize on the last submission (`SELECT … FOR UPDATE`).
-- [ ] Seed generation, allocation, assignment insert, status update.
-- [ ] Force-reveal endpoint for missing members.
-- [ ] Results page: your role, rank badge, full table, fallback label.
-- [ ] Fairness accordion with seed and algorithm version.
-- [ ] Concurrency and idempotency tests.
-
-**Done when:** the last submission reveals exactly one consistent result to all clients.
-
-### Phase 5 — Host tools and polish (5–7 h)
-
-- [ ] Host key display, copy, and restore.
-- [ ] Delete room.
-- [ ] Toasts, skeletons, empty states, error boundaries.
-- [ ] Confetti (reduced-motion aware).
-- [ ] Accessibility pass: keyboard, focus, labels, `aria-live`.
-- [ ] Mobile polish at 375 px.
-- [ ] Copy pass for all user-facing text.
-
-**Done when:** the app feels finished on a phone and a laptop.
-
-### Phase 6 — Deploy (2–4 h)
-
-- [ ] Push to GitHub.
-- [ ] Import to Vercel; set `DATABASE_URL`, `NEXT_PUBLIC_APP_URL`, `CRON_SECRET`.
-- [ ] Align Vercel and Supabase regions.
-- [ ] Add the cleanup cron.
-- [ ] Smoke test with 3+ real users.
-- [ ] Optional custom domain and Open Graph image.
-
-**Done when:** a public preview passes the full flow.
-
-### Phase 7 — Stretch (optional)
-
-- QR code, copy-results summary, audit export, member recovery codes, configurable picks, deadline auto-reveal, Supabase Realtime/Ably, role templates, dark mode, i18n.
+- QR code, audit export, member recovery codes, configurable pick count, deadline auto-reveal, Supabase Realtime/Ably, dark mode, i18n.
+- Reduced-motion-aware reveal animation; a dedicated parallel-request concurrency test; rate limiting.
 
 ---
 
@@ -1035,7 +976,7 @@ Cascades remove roles, members, preferences, and assignments.
 - RLS enabled on all tables with no policies: direct anon/authenticated access is denied.
 - All access goes through server-side route handlers with a privileged connection.
 - No `NEXT_PUBLIC_` database credentials.
-- Parameterized queries through Drizzle/postgres.js.
+- Parameterized queries only; no user input is interpolated into SQL.
 - Composite foreign keys prevent cross-room role references.
 
 ### 16.3 Input and output

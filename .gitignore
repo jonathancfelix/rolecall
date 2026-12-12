@@ -11,6 +11,9 @@ next-env.d.ts
 # Production
 /build
 
+# Local PGlite database
+/.data/
+
 # Environment files — never commit real secrets
 .env
 .env.local

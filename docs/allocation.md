@@ -5,8 +5,8 @@ This document is the normative specification for how RoleCall turns ranked prefe
 - **Algorithm version:** `1.0`
 - **Inputs:** members, roles, ranked preferences, 128-bit seed
 - **Output:** one assignment per member, one member per role
-- **Reference implementation:** `lib/allocation/allocate.ts` (planned)
-- **Status:** specification validated with a reference prototype over 20,000 randomized rooms
+- **Reference implementation:** `lib/allocation/allocate.ts` (TypeScript, algorithm `1.0`)
+- **Status:** implemented and validated over 20,000 randomized rooms; exact vectors V1–V4 are in `tests/allocation.test.ts`
 
 ---
 
