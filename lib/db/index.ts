@@ -124,7 +124,14 @@ async function initDb(): Promise<Db> {
     return bootstrapPGlite(dataDir);
   }
 
+  const hostname = new URL(url).hostname;
+  const isLocal =
+    hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+
   const sql = postgres(url, {
+    // Supabase (and most hosted Postgres) requires TLS. Keep local Postgres
+    // usable without a certificate.
+    ssl: isLocal ? false : "require",
     prepare: false,
     max: 1,
     idle_timeout: 20,

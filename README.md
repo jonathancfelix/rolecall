@@ -698,6 +698,7 @@ rolecall/
 │  └─ smoke.mjs                       # live HTTP end-to-end check
 ├─ docs/
 │  ├─ allocation.md
+│  ├─ deploy.md                        # Supabase + Vercel runbook
 │  └─ schema.sql
 ├─ .data/                             # local PGlite database (gitignored)
 ├─ .env.example
@@ -906,6 +907,8 @@ The MVP is built. What shipped, and what is left before it is publicly live:
 
 The app is a standard Next.js project; Vercel needs no special server. Supabase provides the database.
 
+**Step-by-step guide:** [`docs/deploy.md`](docs/deploy.md) covers project creation, the schema, pooler connection strings, environment variables, verification, and troubleshooting.
+
 ### 15.1 Supabase
 
 1. Create a project; choose the region closest to most users (e.g. Frankfurt for Europe).
@@ -934,7 +937,7 @@ The app is a standard Next.js project; Vercel needs no special server. Supabase 
 ```json
 {
   "crons": [
-    { "path": "/api/cron/cleanup", "schedule": "0 3 * * *" }
+    { "path": "/api/cron/cleanup", "schedule": "0 6 * * *" }
   ]
 }
 ```
@@ -1103,7 +1106,7 @@ These are the defaults used throughout this plan. Confirm or change them before 
 9. **Rooms are deleted after 30 days.** Configurable via environment variable.
 10. **The room link is the access mechanism.** There is no join password in v1. A future passcode would help with public links and name squatting.
 11. **“RoleCall” is a working title.** It can be renamed before creating the public repo/domain.
-12. **License is TBD.** MIT is a reasonable default for a class project; confirm before publishing.
+12. **License: MIT.** See [LICENSE](LICENSE).
 
 ---
 
@@ -1139,3 +1142,9 @@ These are the defaults used throughout this plan. Confirm or change them before 
 ---
 
 *Built for group projects where everyone deserves a fair shot at the role they want.*
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE).
